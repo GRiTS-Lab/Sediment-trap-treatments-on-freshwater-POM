@@ -1,0 +1,470 @@
+---
+title: 'L&O Methods: Sediment trap treatments on freshwater POM
+author: "Diana Velazquez"
+date: "2026-04-16"
+output: html_document
+---
+
+```{r}
+#Reading CSV files 
+## nitrogen and carbon isotopes
+
+wp_difference <- read.csv("WP_Geochemical-Difference.csv", 
+                           header = TRUE, sep = ",")
+
+#all geochemical measurements (no averages)
+wp_all <- read.csv("WP_All-Geochem-Measurements.csv", 
+                   header = TRUE, sep = ",")
+```
+
+```{r}
+#Setting up libraries 
+## libraries for cleaning up data set 
+library(dplyr)
+library(tidyverse)
+## libraries for plotting figures
+library(ggplot2)
+```
+
+```{r}
+#Creating a custom color palette for data 
+custom_colors <- c("Formalin " = "#6388b4",
+                   "Mercuric Chloride " = "#ffae34",
+                   "RNALater" = "#55ad89",
+                   "Salt Brine " = "#ef6f6a", 
+                   "Untreated" = "#bb7693", 
+                   "Initial" = "black") 
+```
+
+```{r}
+#Cleaning up the dataframes 
+
+##making the sampling days as numeric and factoring
+wp_difference <- wp_difference %>%
+  mutate(Sampling.Days = factor(as.numeric(as.character(Sampling.Days)),
+                                levels = sort(unique(as.numeric(as.character(Sampling.Days))))))
+
+## removing the initial datapoint for the plots 
+wp_difference_treatments <- wp_difference %>%
+filter(Treatment != "Initial")
+
+## customizing the order of treatments presented in the plots 
+wp_difference_treatments$Treatment <- 
+factor(wp_difference_treatments$Treatment, 
+levels = c(
+  "Untreated", 
+  "Formalin ", 
+  "Mercuric Chloride ", 
+  "RNALater", 
+  "Salt Brine "))
+
+```
+
+```{r}
+#Total organic carbon plot 
+ggplot(wp_difference_treatments) +
+  geom_bar(
+    aes(x = factor(Sampling.Days),
+        y = OC.Average_treatment.initial,
+        fill = Treatment),
+    position = position_dodge(0.9),
+    stat = "identity"
+  ) + 
+  geom_errorbar(
+    aes(x = factor(Sampling.Days),
+        ymin = OC.Average_treatment.initial - OC.Stdev_difference, 
+        ymax = OC.Average_treatment.initial + OC.Stdev_difference,
+        group = Treatment),
+    position = position_dodge(0.9), 
+    width = 0.4,
+    colour = "black",
+    alpha = 0.9,
+    size = 0.5
+  ) +
+  theme_linedraw() + 
+  scale_fill_manual(values = custom_colors) + 
+  ylab(
+  expression(
+    TOC[treatment] - TOC[initial]~"(%)")) + 
+  xlab("Incubation time (days)") +
+  theme(
+    axis.text.x = element_text(size = 23),
+    axis.text.y = element_text(size = 23), 
+    axis.title.y = element_text(size = 24),
+    axis.title.x = element_text(size = 24),
+    legend.text = element_text(size = 23),
+    legend.title = element_text(size = 24),   
+    legend.position = "top",
+    legend.justification = "center"
+  ) + 
+  guides(fill = guide_legend(title = "Treatment"))
+```
+
+```{r}
+#Organic carbon isotope plot
+ggplot(wp_difference_treatments) +
+  geom_bar(
+    aes(x = factor(Sampling.Days),
+        y = d13Corg.Average_treatment.initial,
+        fill = Treatment),
+    position = position_dodge(0.9),
+    stat = "identity"
+  ) + 
+  geom_errorbar(
+    aes(x = factor(Sampling.Days),
+        ymin = d13Corg.Average_treatment.initial - d13Corg.Stdev_difference, 
+        ymax = d13Corg.Average_treatment.initial + d13Corg.Stdev_difference,
+        group = Treatment),
+    position = position_dodge(0.9), 
+    width = 0.4,
+    colour = "black",
+    alpha = 0.9,
+    size = 0.5
+  ) +
+  scale_y_continuous(limits = c(-0.5, 0.5)) +
+  theme_linedraw() + 
+  scale_fill_manual(values = custom_colors) + 
+  ylab(
+  expression(
+    delta^13*C[treatment] - delta^13*C[initial]~"(\u2030)")) + 
+  xlab("Incubation time (days)") +
+  theme(
+    axis.text.x = element_text(size = 23),
+    axis.text.y = element_text(size = 23), 
+    axis.title.y = element_text(size = 24),
+    axis.title.x = element_text(size = 24),
+    legend.text = element_text(size = 23),
+    legend.title = element_text(size = 24),   
+    legend.position = "top",
+    legend.justification = "center"
+  ) + 
+  guides(fill = guide_legend(title = "Treatment"))
+```
+
+```{r}
+#Total nitrogen plot 
+#Separating RNAlater because it goes completely off scale compared to the rest of the treatments for TN
+wp_no_RNA <-  wp_difference_treatments %>%
+  filter(Treatment != "RNALater")
+
+wp_RNA <-  wp_difference_treatments %>%
+  filter(Treatment == "RNALater")
+
+#TN Difference from initial data point 
+no_RNA <- ggplot(wp_no_RNA) +
+  geom_bar(
+    aes(x = factor(Sampling.Days),
+        y = TN.Average_treatment.initial,
+        fill = Treatment),
+    position = position_dodge(0.9),
+    stat = "identity"
+  ) + 
+  geom_errorbar(
+    aes(x = factor(Sampling.Days),
+        ymin = TN.Average_treatment.initial - TN.Stdev_difference, 
+        ymax = TN.Average_treatment.initial + TN.Stdev_difference,
+        group = Treatment),
+    position = position_dodge(0.9), 
+    width = 0.4,
+    colour = "black",
+    alpha = 0.9,
+    size = 0.5
+  ) +
+  scale_y_continuous(limits = c(-0.1, 0.1))+
+  theme_linedraw() + 
+  scale_fill_manual(values = custom_colors) + 
+  ylab(
+  expression(
+    TN[treatment] - TN[initial]~"(%)")) + 
+  xlab("Incubation time (days)") +
+  theme(
+    axis.text.x = element_text(size = 23),
+    axis.text.y = element_text(size = 23), 
+    axis.title.y = element_text(size = 24),
+    axis.title.x = element_text(size = 24),
+    legend.text = element_text(size = 23),
+    legend.title = element_text(size = 24),   
+    legend.position = "none",
+    legend.justification = "center"
+  ) + 
+  guides(fill = guide_legend(title = "Treatment"))
+
+RNA_plot <- ggplot(wp_RNA) +
+  geom_bar(
+    aes(x = factor(Sampling.Days),
+        y = TN.Average_treatment.initial,
+        fill = Treatment),
+    position = position_dodge(0.9),
+    stat = "identity"
+  ) + 
+  geom_errorbar(
+    aes(x = factor(Sampling.Days),
+        ymin = TN.Average_treatment.initial - TN.Stdev_difference, 
+        ymax = TN.Average_treatment.initial + TN.Stdev_difference,
+        group = Treatment),
+    position = position_dodge(0.9), 
+    width = 0.4,
+    colour = "black",
+    alpha = 0.9,
+    size = 0.5
+  ) +
+  scale_y_continuous(limits = c(0, 8))+
+  theme_linedraw() + 
+  scale_fill_manual(values = custom_colors) + 
+  ylab(
+  expression(
+    TN[treatment] - TN[initial]~"(%)")) + 
+  xlab("Incubation time (days)") +
+  theme(
+    axis.text.x = element_text(size = 23),
+    axis.text.y = element_text(size = 23), 
+    axis.title.y = element_text(size = 24),
+    axis.title.x = element_text(size = 24),
+    legend.text = element_text(size = 23),
+    legend.title = element_text(size = 24),   
+    legend.position = "top",
+    legend.justification = "center"
+  ) + 
+  guides(fill = guide_legend(title = "Treatment"))
+
+#aligning the plots together
+plot_grid(RNA_plot, no_RNA ,ncol = 1,rel_heights = c(1, 2), align = "v")
+
+```
+
+```{r}
+#Nitrogen isotope plot 
+ggplot(wp_difference_treatments) +
+  geom_bar(
+    aes(x = factor(Sampling.Days),
+        y = d15N.Avg_treatment.initial,
+        fill = Treatment),
+    position = position_dodge(0.9),
+    stat = "identity"
+  ) + 
+  geom_errorbar(
+    aes(x = factor(Sampling.Days),
+        ymin = d15N.Avg_treatment.initial - d15N.Stdev_difference, 
+        ymax = d15N.Avg_treatment.initial + d15N.Stdev_difference,
+        group = Treatment),
+    position = position_dodge(0.9), 
+    width = 0.4,
+    colour = "black",
+    alpha = 0.9,
+    size = 0.5
+  ) +
+  scale_y_continuous(limits = c(-3.5, 6)) +
+  theme_linedraw() + 
+  scale_fill_manual(values = custom_colors) + 
+  ylab(
+  expression(
+    delta^15*N[treatment] - delta^15*N[initial]~"(\u2030)")) + 
+  xlab("Incubation time (days)") +
+  theme(
+    axis.text.x = element_text(size = 23),
+    axis.text.y = element_text(size = 23), 
+    axis.title.y = element_text(size = 24),
+    axis.title.x = element_text(size = 24),
+    legend.text = element_text(size = 23),
+    legend.title = element_text(size = 24),   
+    legend.position = "top",
+    legend.justification = "center"
+  ) + 
+  guides(fill = guide_legend(title = "Treatment"))
+
+```
+
+```{r}
+#C:N ratio and isotope biplot with all measurements 
+
+##defining source material boundaries
+bounds <- data.frame(
+  Source = c(
+    "C3 terrestrial plants",
+    "C4 terrestrial plants",
+    "Marine POC",
+    "Marine algae",
+    "Freshwater POC",
+    "Freshwater algae"),
+  xmin = c(
+    12.71, 20.20, 3.86, 5.45, 3.86, 5.22),
+  xmax = c(
+    25, 25, 10.44, 9.30, 9.99, 9.30),
+  ymin = c(
+    -31.92,   # C4 plants
+    -16.71,   # C3 plants
+    -23.96,   # Marine POC
+    -24.57, # Marine algae
+    -32.74,   # Freshwater POC
+    -30.12), # Freshwater algae
+  ymax = c(
+    -20.92,   # C4 plants
+    -9.00,   # C3 plants
+    -17.95,   # Marine POC
+    -15.68,   # Marine algae
+    -25.29,   # Freshwater POC
+    -24.88))    # Freshwater algae
+
+## creating biplot 
+ggplot(wp_all) + 
+geom_rect(data = bounds, 
+  aes(xmin = xmin, xmax = xmax, 
+  ymin = ymin, ymax = ymax,
+  fill = Source), 
+  alpha = 0.25, inherit.aes = FALSE) + 
+geom_point(
+  aes(x = C.N..mass., 
+      y = d13Corg.value..per.mil., 
+      color = Treatment), 
+  size = 12, stroke = 1.5, alpha = 0.4) +
+scale_fill_manual(values = c(
+  "C4 terrestrial plants" = "gold1",
+  "C3 terrestrial plants" = "#A1D99B",
+  "Marine POC" = "lightblue",
+  "Marine algae" = "lightblue4",
+  "Freshwater POC" = "pink",
+  "Freshwater algae" = "pink4" )) + 
+scale_color_manual(values = custom_colors) + 
+xlab("C/N (weight ratio)") +
+ylab(expression(paste(delta^13, "C"[org], " (\u2030)"))) + 
+theme_linedraw() + 
+theme(
+  axis.text = element_text(size = 35), 
+  axis.title = element_text(size = 40), 
+  legend.text = element_text(size = 28), 
+  legend.title = element_text(size = 30), 
+  legend.position = "top", 
+  legend.justification = "center") + 
+guides(color = guide_legend(title = "Treatment"))
+
+```
+
+```{r}
+#Preparing data for statistical tests by removing unnecessary columns
+wp_all2 <- wp_all %>%
+  dplyr::select(
+  -Sampling.Days, 
+  -Sample.name, 
+  -Treatment)
+```
+
+```{r}
+#Percent nitrogen: statistical test  
+
+##removing columns all columns except total percent nitrogen
+TN_test <- wp_all2 %>%
+dplyr::select(-d15N.value..per.mil.,
+              -N..mg..calculated, 
+              -d13Corg.value..per.mil., 
+              -Org.C..mg..calculated, 
+              -X.OC.calculated, 
+              -C.N..mass., 
+              -C.N..atomic.)
+            
+##ensuring the sample name is a factor 
+TN_test$Sample.ID <- factor(TN_test$Sample.ID)
+
+##setting initial sample as reference
+TN_test$Sample.ID <- relevel(TN_test$Sample.ID, ref = "WP1023-Initial")
+
+#Running the One-way ANOVA 
+anova_TN <- aov(X.N.calculated ~ Sample.ID, data = TN_test)
+
+summary(anova_TN)
+
+#Dunnett's Test 
+dunnett_TN <- glht(anova_TN, linfct = mcp(Sample.ID = "Dunnett"))
+
+summary(dunnett_TN)
+
+```
+
+```{r}
+#Percent organic carbon: statistical test  
+
+##removing columns all columns except total percent nitrogen
+TOC_test <- wp_all2 %>%
+dplyr::select(-d15N.value..per.mil.,
+              -N..mg..calculated, 
+              -X.N.calculated, 
+              -d13Corg.value..per.mil., 
+              -Org.C..mg..calculated, 
+              -C.N..mass., 
+              -C.N..atomic.)
+            
+##ensuring the sample name is a factor 
+TOC_test$Sample.ID <- factor(TOC_test$Sample.ID)
+
+##setting initial sample as reference
+TOC_test$Sample.ID <- relevel(TOC_test$Sample.ID, ref = "WP1023-Initial")
+
+#Running the One-way ANOVA 
+anova_TOC <- aov(X.OC.calculated ~ Sample.ID, data = TOC_test)
+
+summary(anova_TOC)
+
+#Dunnett's Test 
+dunnett_TOC <- glht(anova_TOC, linfct = mcp(Sample.ID = "Dunnett"))
+
+summary(dunnett_TOC)
+```
+
+```{r}
+#Organic carbon isotopes: statistical test  
+
+##removing columns all columns except total percent nitrogen
+d13C_test <- wp_all2 %>%
+dplyr::select(-d15N.value..per.mil.,
+              -N..mg..calculated, 
+              -X.N.calculated, 
+              -Org.C..mg..calculated, 
+              -X.OC.calculated,
+              -C.N..mass., 
+              -C.N..atomic.)
+            
+##ensuring the sample name is a factor 
+d13C_test$Sample.ID <- factor(d13C_test$Sample.ID)
+
+##setting initial sample as reference
+d13C_test$Sample.ID <- relevel(d13C_test$Sample.ID, ref = "WP1023-Initial")
+
+#Running the One-way ANOVA 
+anova_d13C <- aov(d13Corg.value..per.mil. ~ Sample.ID, data = d13C_test)
+
+summary(anova_d13C)
+
+#Dunnett's Test 
+dunnett_d13C <- glht(anova_d13C, linfct = mcp(Sample.ID = "Dunnett"))
+
+summary(dunnett_d13C)
+```
+
+```{r}
+#Nitrogen isotopes: statistical test  
+
+##removing columns all columns except total percent nitrogen
+d15N_test <- wp_all2 %>%
+dplyr::select(-N..mg..calculated, 
+              -d13Corg.value..per.mil.,
+              -X.N.calculated, 
+              -Org.C..mg..calculated, 
+              -X.OC.calculated,
+              -C.N..mass., 
+              -C.N..atomic.)
+            
+##ensuring the sample name is a factor 
+d15N_test$Sample.ID <- factor(d15N_test$Sample.ID)
+
+##setting initial sample as reference
+d15N_test$Sample.ID <- relevel(d15N_test$Sample.ID, ref = "WP1023-Initial")
+
+#Running the One-way ANOVA 
+anova_d15N <- aov(d15N.value..per.mil. ~ Sample.ID, data = d15N_test)
+
+summary(anova_d15N)
+
+#Dunnett's Test 
+dunnett_d15N <- glht(anova_d15N, linfct = mcp(Sample.ID = "Dunnett"))
+
+summary(dunnett_d15N)
+```
